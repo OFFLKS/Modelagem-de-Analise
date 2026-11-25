@@ -1,0 +1,133 @@
+% Artigo independente. No Overleaf, carregue este arquivo e a pasta figuras/ juntos.
+% Selecione main.tex como documento principal e compile com pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern,graphicx,xcolor,booktabs,geometry,fancyhdr,hyperref}
+\geometry{top=25mm,bottom=23mm,left=23mm,right=23mm,headheight=15pt,headsep=12pt}
+\definecolor{petroleo}{HTML}{195E58}
+\definecolor{tinta}{HTML}{203637}
+\definecolor{cinza}{HTML}{496263}
+\hypersetup{colorlinks=true,urlcolor=petroleo,pdftitle={Classificação de massas mamárias a partir de medidas dos núcleos celulares},pdfauthor={Lucas Emanoel Cerutti}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{petroleo}UniSales\enspace / \enspace Sistemas de Informação}
+\fancyhead[R]{\small\sffamily\color{cinza}Projeto final\enspace / \enspace 2026.2}
+\fancyfoot[L]{\footnotesize\sffamily\color{cinza}Modelagem de Análise e Aquisição de Padrões em IA}
+\fancyfoot[R]{\small\sffamily\color{petroleo}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\linespread{1.10}
+\newcommand{\Titulo}[1]{{\sffamily\bfseries\color{tinta}\fontsize{25}{28}\selectfont #1\par}\vspace{7pt}}
+\newcommand{\Autor}[1]{{\sffamily\bfseries\large #1\par}\vspace{3pt}}
+\newcommand{\Meta}[1]{{\sffamily\small\color{cinza}#1\par}\vspace{8pt}}
+\newcommand{\Sec}[1]{\vspace{6pt}{\sffamily\bfseries\color{petroleo}\fontsize{16}{19}\selectfont #1\par}\vspace{5pt}}
+\newcommand{\Sub}[1]{\vspace{3pt}{\sffamily\bfseries\color{tinta}\fontsize{11.5}{13}\selectfont #1\par}\vspace{3pt}}
+\newcommand{\Par}[1]{#1\par\vspace{5pt}}
+\newcommand{\Nota}[1]{{\small\sffamily\color{cinza}#1\par}\vspace{5pt}}
+\newcommand{\Fonte}[2]{\href{#1}{#2}}
+\newcommand{\Figura}[3]{\begin{center}\vspace{-4pt}\includegraphics[width=#2\linewidth]{figuras/#1}\end{center}\vspace{-6pt}\Nota{#3}}
+\newcommand{\TabNome}[1]{\vspace{3pt}{\small\bfseries\sffamily #1\par}\vspace{3pt}}
+\newcommand{\ReferenciaArtigo}[3]{\hangindent=1.55em\hangafter=1\small [#1]\enspace #2\ \Fonte{#3}{Acessar fonte.}\par\vspace{7pt}\normalsize}
+\newcommand{\NovaPagina}{\newpage}
+\begin{document}
+\Titulo{Classificação de massas mamárias a partir de medidas dos núcleos celulares}
+\Autor{Lucas Emanoel Cerutti}
+\Meta{Centro Universitário Salesiano (UniSales) · Vitória, ES · Novembro de 2026}
+\Meta{Sistemas de Informação, 8º período · Professor Alexandre Barbosa de Souza}
+\Sec{Resumo}
+\Par{Até que ponto medidas de tamanho, textura e contorno dos núcleos celulares distinguem massas mamárias benignas e malignas? Este estudo avaliou a base Wisconsin Diagnostic Breast Cancer, com 569 amostras e 30 atributos por amostra. Uma regressão logística e uma rede perceptron multicamadas (MLP) foram ajustadas por validação cruzada. No conjunto reservado de 114 casos, ambas reconheceram 39 dos 42 malignos, alcançando F1 de 0,9512. A área sob a curva ROC foi de 0,9960 para a regressão e 0,9696 para a MLP. Sem acesso aos rótulos, o K-Means formou dois grupos com silhueta de 0,3174. A sobreposição entre grupos e os três falsos negativos comuns aos classificadores delimitam o uso desses resultados em uma base histórica de um único centro.}
+\Nota{Palavras-chave: citologia mamária, reconhecimento de padrões, classificação, agrupamento, avaliação de modelos.}
+\Sub{Abstract}
+\Par{This study compared logistic regression, a multilayer perceptron and K-Means using 569 breast cytology samples described by 30 numerical features. Both classifiers identified 39 of 42 malignant samples in the 114-case test set, with an F1 score of 0.9512. Their ROC areas were 0.9960 and 0.9696, respectively. K-Means yielded two clusters with a test silhouette score of 0.3174. Both classifiers missed the same three malignant cases, highlighting the limits of this single-center retrospective experiment.}
+\Sec{1. Introdução}
+\Par{Uma lâmina citológica reúne numerosos núcleos com formas e intensidades distintas. Ao converter essas características em medidas, torna-se possível perguntar quais padrões se repetem entre amostras com o mesmo diagnóstico de referência. Neste projeto, cada observação é uma massa já submetida à punção. A unidade de análise é a amostra como um todo.}
+\Par{O objetivo é comparar a capacidade preditiva de uma fronteira linear e de uma rede neural e investigar se o agrupamento por semelhança recupera parte da estrutura dos diagnósticos. A classe de interesse é a maligna. Por isso, cada caso maligno classificado como benigno é examinado individualmente.}
+\Sec{2. Trabalhos relacionados}
+\Par{Wolberg e colaboradores [2] estudaram 569 pacientes consecutivos e avaliaram seu sistema em 118 pacientes adicionais. Mangasarian, Street e Wolberg [3] aplicaram programação linear para encontrar superfícies de separação com base em atributos celulares. Esses trabalhos estabeleceram a utilidade experimental das medidas digitalizadas. O presente estudo reutiliza a coorte pública em uma partição interna e examina a contribuição da escala dos atributos, o comportamento dos erros e a relação entre distância geométrica e diagnóstico.}
+\NovaPagina
+\Sec{3. Metodologia}
+\Sub{3.1. Aquisição, unidade amostral e atributos}
+\Par{A base pública Wisconsin Diagnostic Breast Cancer (WDBC) está depositada no UCI Machine Learning Repository sob a licença CC BY 4.0 [1]. Os atributos derivam de imagens digitalizadas de material coletado por punção aspirativa por agulha fina. A aquisição usa a cópia numérica distribuída com o scikit-learn, por meio da função \texttt{load\_breast\_cancer} [6]. O programa começa com as medidas tabulares já extraídas das imagens.}
+\Par{Dez características descrevem os núcleos: raio, textura, perímetro, área, suavidade, compacidade, concavidade, pontos côncavos, simetria e dimensão fractal. Para cada uma, há uma média, um erro-padrão e a média dos três maiores valores observados. A matriz contém 357 amostras benignas e 212 malignas. A codificação interna atribui 1 a maligno e 0 a benigno. Todos os preditores são numéricos e o identificador original é excluído das entradas.}
+\Sub{3.2. Qualidade e exploração dos dados}
+\Par{A auditoria das 569 linhas encontrou zero células ausentes nos atributos e zero vetores de medidas idênticos. A exploração por classe usou o treino. A mediana do raio médio foi 12,21 nas amostras benignas e 17,385 nas malignas. Para a textura média, as medianas foram 17,53 e 21,52. Os histogramas mostram que há valores de raio e textura compartilhados entre classes. A correlação de Pearson entre raio médio e perímetro médio foi 0,998 no treino, o que motiva avaliar representações de menor dimensão.}
+\Figura{eda.png}{0.92}{Figura 1. Distribuições no treino. Cada contorno conta as amostras da classe em intervalos idênticos para aquele atributo. Fonte: experimento do autor sobre a WDBC [1].}
+\Sub{3.3. Divisão e prevenção de vazamento}
+\Par{A partição estratificada, com semente 42, reservou 114 amostras para teste (72 benignas e 42 malignas). As outras 455 (285 benignas e 170 malignas) compuseram o treino. Cada partição interna estima a mediana para eventual imputação e, em seguida, a média e o desvio-padrão para padronizar os atributos. Os parâmetros aprendidos naquela partição transformam a respectiva validação. Depois da seleção, o ajuste final usa os 455 exemplos e apenas transforma os 114 reservados.}
+\NovaPagina
+\Sec{3. Metodologia (continuação)}
+\Sub{3.4. Modelos e busca de hiperparâmetros}
+\Par{A regressão logística modela a chance de malignidade por uma combinação linear das entradas padronizadas. A regularização controla a magnitude dos coeficientes [4]. Foram avaliados os valores de C iguais a 0,01, 0,1, 1 e 10. A MLP permite interações não lineares e utiliza duas camadas ocultas com ativação ReLU. As larguras candidatas foram 16 e 8 ou 32 e 16 neurônios. O ajuste usou L-BFGS e penalização L2 com alfa de 0,01, 0,1 ou 1. A mesma validação estratificada de cinco partes, embaralhada com semente 42, selecionou a maior média de F1 para malignidade.}
+\Par{O K-Means atribui cada observação ao centroide mais próximo nas 30 dimensões padronizadas. Para cada quantidade de grupos de 2 a 6 foram usadas 20 inicializações e cinco partições embaralhadas, sem estratificação interna. A silhueta dos exemplos de validação, atribuídos aos centros ajustados na respectiva partição de treino, orientou a seleção. Os diagnósticos só entraram na interpretação externa dos grupos.}
+\Sub{3.5. Redução de dimensionalidade}
+\Par{A análise de componentes principais (PCA) procura direções ortogonais de maior variância. No treino, os dois primeiros eixos explicaram 44,59\% e 18,55\% da variância, somando 63,14\%. Foram necessários dez componentes para alcançar 95\%. A análise discriminante linear (LDA) usa os rótulos para favorecer a separação das médias de classe em relação à dispersão interna. Duas classes permitem um único eixo discriminante. A PCA e a LDA foram ajustadas no treino e aplicadas às amostras reservadas.}
+\Figura{projecoes.png}{0.92}{Figura 2. Projeções das 114 amostras de teste. À esquerda, PC1 e PC2 mostram a dispersão conjunta. À direita, a interseção das distribuições no eixo LD1 identifica uma faixa de sobreposição. Fonte: experimento do autor.}
+\Par{O painel em PCA perde parte da informação dos outros componentes. Já a separação aparente ao longo de LD1 incorpora a supervisão recebida no treino. As duas projeções ajudam a interpretar a geometria do conjunto. Os classificadores principais e o K-Means receberam os 30 atributos padronizados. A contribuição da compressão por PCA foi medida separadamente.}
+\NovaPagina
+\Sec{4. Resultados e discussão}
+\Sub{4.1. Desempenho em classificação}
+\Par{A acurácia conta acertos sobre o total. A precisão mede a proporção de malignos entre as previsões positivas. O recall, ou sensibilidade, mede a proporção de malignos de referência reconhecidos. O F1 é a média harmônica entre precisão e recall. A AUC resume a ordenação dos escores ao longo dos possíveis limiares. A matriz de confusão identifica os tipos de decisão no limiar padrão de 0,5.}
+\TabNome{Tabela 1. Seleção no treino e desempenho no conjunto reservado}
+\begin{center}\small
+\begin{tabular*}{0.90\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Medida & Regressão logística & MLP \\
+\midrule
+F1 médio na validação & 0,9640 & 0,9650 \\
+Desvio-padrão entre partições & 0,0207 & 0,0197 \\
+Acurácia no teste & 0,9649 & 0,9649 \\
+Precisão para maligno & 0,9750 & 0,9750 \\
+Recall para maligno & 0,9286 & 0,9286 \\
+F1 para maligno & 0,9512 & 0,9512 \\
+AUC ROC & 0,9960 & 0,9696 \\
+\bottomrule
+\end{tabular*}\end{center}
+\Par{A seleção favoreceu C igual a 1 para a logística e a arquitetura 16/8 com alfa de 0,01 para a MLP. O desvio-padrão descreve a dispersão entre as cinco partições de seleção. Os valores do teste correspondem a uma única amostra reservada e cada caso maligno altera o recall em cerca de 2,38 pontos percentuais.}
+\Figura{confusao.png}{0.81}{Figura 3. Em cada matriz, as linhas representam o diagnóstico de referência e as colunas a classe prevista. Cada modelo acertou 71 casos benignos e 39 malignos. Fonte: experimento do autor.}
+\Par{O classificador que sempre escolhesse a classe majoritária teria 72 acertos em 114 (63,16\%) e recall zero para malignidade. Os dois classificadores aprendidos acertaram 110 casos (96,49\%). A igualdade das contagens agregadas motivou a comparação das decisões por amostra.}
+\NovaPagina
+\Sec{4. Resultados e discussão (continuação)}
+\Sub{4.2. Erros por amostra e sensibilidade ao limiar}
+\Par{Os mesmos três casos malignos receberam previsão benigna nos dois modelos. A tabela apresenta seus escores de malignidade e os dois casos benignos em que os modelos divergiram. Os índices são posições na cópia pública da base. Um escore próximo de 0,5 destaca uma decisão sensível a pequenas mudanças do limiar.}
+\TabNome{Tabela 2. Escores nas cinco amostras com pelo menos um erro}
+\begin{center}\small
+\begin{tabular*}{0.89\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Índice & Referência & Logística & MLP \\
+\midrule
+73 & Maligno & 0,0614 & $<0,0001$ \\
+190 & Maligno & 0,3145 & $<0,0001$ \\
+205 & Maligno & 0,4916 & 0,0008 \\
+455 & Benigno & 0,5092 & 0,0003 \\
+410 & Benigno & 0,0521 & 0,8902 \\
+\bottomrule
+\end{tabular*}\end{center}
+\Par{Na regressão, os casos 205 e 455 ficaram próximos do limiar, em lados opostos. A MLP atribuiu escores muito baixos aos três falsos negativos e um escore de 0,8902 ao falso positivo 410. Essa observação ilustra o risco de interpretar um escore extremo como certeza. A ordenação global da regressão foi superior neste teste, embora os totais de erros coincidam. A calibração das probabilidades exige avaliação específica.}
+\Figura{roc.png}{0.54}{Figura 4. Curvas ROC no teste. A abscissa mede a taxa de falsos positivos e a ordenada mede a sensibilidade ao variar o limiar. A diagonal representa ordenação ao acaso. Fonte: experimento do autor.}
+\Sub{4.3. Efeito do pré-processamento}
+\Par{Uma comparação controlada manteve as cinco partições de treino e uma regressão logística com C igual a 1 e solver liblinear. O F1 médio passou de 0,9377 na escala original para 0,9640 com padronização. A PCA que preserva 95\% da variância após a padronização alcançou 0,9671. A diferença de 0,0030 entre as duas últimas médias é pequena em relação aos respectivos desvios entre partições (0,0207 e 0,0239). A compressão é promissora quando o custo de representação importa. Esses resultados de validação requerem confirmação independente.}
+\NovaPagina
+\Sec{4. Resultados e discussão (continuação)}
+\Sub{4.4. Relação entre grupos e classes clínicas}
+\Par{A silhueta compara a distância média ao próprio grupo com a distância média ao grupo vizinho e varia de $-1$ a 1 [5]. As médias de validação foram 0,3363 (k=2), 0,3092 (k=3), 0,2700 (k=4), 0,1441 (k=5) e 0,1496 (k=6). Com dois grupos e centros reaprendidos nos 455 exemplos, a silhueta no teste foi 0,3174. O índice de Rand ajustado (ARI) compara pares de atribuições descontando a concordância esperada ao acaso. Para grupos versus diagnósticos reservados, o ARI foi 0,6169.}
+\Figura{grupos.png}{0.51}{Figura 5. Grupos atribuídos pelo K-Means aos casos reservados, exibidos no plano dos dois primeiros componentes. O ajuste ocorreu no espaço de 30 atributos. Fonte: experimento do autor.}
+\Par{O grupo 0 reuniu 69 benignos e 9 malignos. O grupo 1 reuniu 3 benignos e 33 malignos. A concentração sugere que a geometria dos atributos acompanha parte do diagnóstico, mas ambos os grupos contêm as duas classes. Os números 0 e 1 são identificadores arbitrários de grupos. A silhueta responde sobre coesão e separação, enquanto o F1 responde sobre reconhecimento da classe positiva. As escalas medem propriedades diferentes.}
+\Sec{5. Análise ética e de impacto social}
+\Par{Os três falsos negativos ilustram uma consequência de decisões automáticas: em uma aplicação assistencial hipotética, uma previsão benigna poderia atrasar uma investigação. Um falso positivo poderia aumentar ansiedade e exames adicionais. Definir um limiar com essas implicações exigiria estimar os custos dos dois erros em parceria com profissionais e validar a decisão em dados independentes.}
+\Par{A base histórica reúne amostras de uma instituição e de pessoas já encaminhadas à punção [2]. Isso limita a generalização para rastreamento, novos aparelhos e outros serviços. A cópia usada não informa idade, raça/cor ou centro por amostra, o que impede medir disparidades nesses recortes. O explorador trabalha somente com linhas públicas, sem nomes de pacientes. Coletar dados locais demandaria governança, controle de acesso e revisão ética.}
+\NovaPagina
+\Sec{6. Conclusão e trabalhos futuros}
+\Par{A regressão logística forneceu uma referência parcimoniosa para a tarefa. No teste interno, igualou o F1 da rede neural e apresentou maior AUC. A MLP não recuperou os três casos malignos perdidos pela regressão. A concordância parcial entre os agrupamentos e os rótulos mostra que parte da informação relevante aparece nas distâncias entre amostras. A sobreposição dos grupos impede converter suas identificações diretamente em diagnóstico.}
+\Par{O ganho observado com padronização e o F1 obtido com a PCA a 95\% justificam estudar representações compactas. A sequência de avaliação proposta é congelar o protocolo, verificar estabilidade em partições repetidas, calibrar os escores em validação e testar o sistema em uma coorte independente de outro serviço. Antes de qualquer avaliação de utilidade assistencial, seria necessário medir o desempenho nos grupos populacionais representados nessa nova coorte.}
+\Sub{Disponibilidade do experimento}
+\Par{O repositório registra o código de treino, as previsões individuais e o resumo das métricas. A semente é 42 e a execução deste relatório utilizou scikit-learn 1.9.1. As figuras e tabelas referem-se à mesma partição descrita na seção 3. \Fonte{https://github.com/OFFLKS/Modelagem-de-Analise}{Repositório do projeto no GitHub.}}
+\Sec{Referências bibliográficas}
+\ReferenciaArtigo{1}{WOLBERG, W. et al. Breast Cancer Wisconsin (Diagnostic). UCI Machine Learning Repository, 1993. Conjunto de dados. DOI 10.24432/C5DW2B.}{https://doi.org/10.24432/C5DW2B}
+\ReferenciaArtigo{2}{WOLBERG, W. H. et al. Computerized breast cancer diagnosis and prognosis from fine-needle aspirates. Archives of Surgery, v. 130, n. 5, p. 511--516, 1995.}{https://doi.org/10.1001/archsurg.1995.01430050061010}
+\ReferenciaArtigo{3}{MANGASARIAN, O. L., STREET, W. N., WOLBERG, W. H. Breast cancer diagnosis and prognosis via linear programming. Operations Research, v. 43, n. 4, p. 570--577, 1995.}{https://doi.org/10.1287/opre.43.4.570}
+\ReferenciaArtigo{4}{HASTIE, T., TIBSHIRANI, R., FRIEDMAN, J. The Elements of Statistical Learning. 2. ed. Nova York: Springer, 2009.}{https://doi.org/10.1007/978-0-387-84858-7}
+\ReferenciaArtigo{5}{ROUSSEEUW, P. J. Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. Journal of Computational and Applied Mathematics, v. 20, p. 53--65, 1987.}{https://doi.org/10.1016/0377-0427(87)90125-7}
+\ReferenciaArtigo{6}{SCIKIT-LEARN DEVELOPERS. load\_breast\_cancer. Documentação do carregador da base. Consulta em 24 nov. 2026.}{https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_breast_cancer.html}
+\end{document}

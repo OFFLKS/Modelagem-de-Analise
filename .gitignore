@@ -1,0 +1,15 @@
+# Materiais da apresentação são entregues separadamente em âmbito local.
+/apresentacao/
+/gravacao/
+*.mp4
+*.pptx
+
+# Ambientes e arquivos temporários
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.construcao/
+Thumbs.db
+.DS_Store

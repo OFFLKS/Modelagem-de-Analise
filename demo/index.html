@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casos de teste · Citologia mamária</title>
+  <style>
+    :root { color-scheme: light; --ink:#172e34; --muted:#475e63; --paper:#f4f3ed; --surface:#fffefa; --line:#cad5d1; --teal:#006759; --pale:#dceee7; --rust:#963b29; --rose:#f8e4dc; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.48 "Segoe UI",Arial,sans-serif }
+    header { background:#123f40; color:#fff; border-bottom:5px solid #83bfa8 }
+    .wrap { max-width:1080px; margin:auto; padding:0 30px }
+    header .wrap { padding-top:30px; padding-bottom:28px }
+    header p { margin:0; color:#d0e8de }
+    h1 { margin:5px 0 9px; font:normal clamp(31px,4vw,48px)/1.08 Georgia,serif }
+    main.wrap { padding-top:24px; padding-bottom:36px }
+    .layout { display:grid; grid-template-columns:minmax(275px,.92fr) minmax(0,1.7fr); gap:18px; align-items:start }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:22px }
+    h2 { margin:0 0 14px; font:normal 25px/1.2 Georgia,serif }
+    h3 { margin:20px 0 8px; font-size:16px }
+    .label { font-size:13px; font-weight:650; color:var(--muted) }
+    .controls { display:grid; gap:5px }
+    .controls select { width:100%; min-height:40px; margin:0 0 10px; padding:7px; border:1px solid #829b96; border-radius:5px; background:white; color:var(--ink); font:inherit }
+    .nav { display:flex; gap:8px; margin-top:6px }
+    button { flex:1; border:1px solid #708d89; border-radius:5px; padding:8px; background:white; color:#194c48; font:600 14px/1.4 "Segoe UI",Arial,sans-serif; cursor:pointer }
+    button:hover:enabled { background:var(--pale) }
+    button:disabled { opacity:.46; cursor:default }
+    :focus-visible { outline:3px solid #157baf; outline-offset:2px }
+    .hint { color:var(--muted); font-size:14px; margin:13px 0 0 }
+    .ref { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-bottom:13px; border-bottom:1px solid var(--line) }
+    .ref h2 { margin:0 }
+    .tag { display:inline-block; border-radius:4px; padding:3px 8px; font-size:14px; font-weight:650; white-space:nowrap }
+    .ben { background:var(--pale); color:#055746 }
+    .mal { background:var(--rose); color:#873622 }
+    table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums }
+    th,td { padding:9px 7px; border-bottom:1px solid #e0e5df; vertical-align:middle }
+    th:first-child,td:first-child { padding-left:0 }
+    th { color:var(--muted); font-size:13px; font-weight:600 }
+    td:last-child,th:last-child { text-align:right }
+    .features { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:0 }
+    .features div { background:#f0f4ef; border-radius:5px; padding:9px }
+    dd { margin:2px 0 0; font-size:18px; color:#184c47; font-variant-numeric:tabular-nums }
+    dt { color:var(--muted); font-size:13px }
+    #interpretacao { margin:12px 0; padding-left:10px; border-left:3px solid #91afa6; font-size:15px }
+    .nota { margin:19px 0 0; color:var(--muted); font-size:14px }
+    a { color:var(--teal) }
+    [hidden] { display:none !important }
+    @media (max-width:770px) { .layout { grid-template-columns:1fr } .wrap { padding-left:16px; padding-right:16px } .card { padding:17px } }
+    @media (max-width:450px) { .features { grid-template-columns:1fr 1fr } td,th { font-size:13px } }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <p>Wisconsin Diagnostic Breast Cancer · UniSales</p>
+    <h1>Explorador de casos de teste</h1>
+    <p>Compare as previsões dos modelos com o rótulo de referência de cada amostra.</p>
+  </div></header>
+  <main class="wrap">
+    <div id="semDados" class="card">Os dados da demonstração precisam estar em <code>casos.js</code>, na mesma pasta deste arquivo. Habilite o JavaScript para explorar os casos.</div>
+    <div id="painel" class="layout" hidden>
+      <section class="card" aria-labelledby="selecao">
+        <h2 id="selecao">Selecionar amostra</h2>
+        <div class="controls">
+          <label class="label" for="modelo">Modelo para filtrar os erros</label>
+          <select id="modelo"><option value="rl">Regressão logística</option><option value="mlp">Rede neural MLP</option></select>
+          <label class="label" for="filtro">Mostrar</label>
+          <select id="filtro"><option value="todos">Todos os casos</option><option value="fn">Falsos negativos</option><option value="fp">Falsos positivos</option><option value="div">Divergências entre modelos</option></select>
+          <label class="label" for="amostra">Índice da amostra na base</label>
+          <select id="amostra"></select>
+        </div>
+        <div class="nav"><button id="anterior" type="button">← Anterior</button><button id="proximo" type="button">Próxima →</button></div>
+        <p class="hint" id="quantidade" role="status"></p>
+      </section>
+      <section class="card" aria-live="polite" aria-atomic="true">
+        <div id="vazio" hidden>Nenhuma amostra atende ao filtro selecionado.</div>
+        <div id="ficha">
+          <div class="ref"><h2 id="tituloCaso"></h2><div>Referência <span id="refClasse" class="tag"></span></div></div>
+          <h3>Previsões no teste reservado</h3>
+          <table><thead><tr><th scope="col">Classificador</th><th scope="col">Previsão</th><th scope="col">P(maligno)</th></tr></thead>
+            <tbody><tr><td>Regressão logística</td><td><span id="classeRL" class="tag"></span></td><td id="probRL"></td></tr>
+            <tr><td>Rede neural MLP</td><td><span id="classeMLP" class="tag"></span></td><td id="probMLP"></td></tr></tbody>
+          </table>
+          <p id="interpretacao"></p>
+          <h3>Medidas dos núcleos</h3>
+          <dl class="features"><div><dt>Raio médio</dt><dd id="raio"></dd></div><div><dt>Textura média</dt><dd id="textura"></dd></div><div><dt>Perímetro médio</dt><dd id="perimetro"></dd></div><div><dt>Área média</dt><dd id="area"></dd></div></dl>
+          <h3>Agrupamento K-Means</h3><p class="hint" id="grupo"></p>
+        </div>
+      </section>
+    </div>
+    <p class="nota">Demonstração acadêmica com previsões registradas no experimento. P(maligno) é a estimativa do modelo para a classe maligna. Seu uso clínico exigiria calibração e validação externa. <a href="https://doi.org/10.24432/C5DW2B">Fonte dos dados · UCI</a></p>
+  </main>
+  <script src="casos.js"></script>
+  <script>
+    const elemento = id => document.getElementById(id);
+    const porcentagem = new Intl.NumberFormat("pt-BR", {style:"percent", maximumFractionDigits:2, minimumFractionDigits:2});
+    const medida = new Intl.NumberFormat("pt-BR", {maximumFractionDigits:4});
+    let visiveis = [];
+
+    function formatarProbabilidade(valor) {
+      if (valor > 0 && valor < 0.0001) return "< 0,01%";
+      if (valor < 1 && valor > 0.9999) return "> 99,99%";
+      return porcentagem.format(valor);
+    }
+    function classe(id, valor) {
+      const campo = elemento(id);
+      campo.className = "tag " + (valor ? "mal" : "ben");
+      campo.textContent = valor ? "Maligno" : "Benigno";
+    }
+    function atualizarFicha() {
+      const posicao = elemento("amostra").selectedIndex;
+      const caso = visiveis[posicao];
+      elemento("anterior").disabled = posicao <= 0;
+      elemento("proximo").disabled = posicao < 0 || posicao >= visiveis.length - 1;
+      elemento("amostra").disabled = !caso;
+      elemento("ficha").hidden = !caso;
+      elemento("vazio").hidden = Boolean(caso);
+      elemento("quantidade").textContent = caso
+        ? `Caso ${posicao + 1} de ${visiveis.length} no filtro · ${window.casos.length} amostras de teste.`
+        : `0 de ${window.casos.length} amostras de teste.`;
+      if (!caso) return;
+      elemento("tituloCaso").textContent = "Amostra " + caso.id;
+      classe("refClasse", caso.real);
+      classe("classeRL", caso.rl);
+      classe("classeMLP", caso.mlp);
+      elemento("probRL").textContent = formatarProbabilidade(caso.p_rl);
+      elemento("probMLP").textContent = formatarProbabilidade(caso.p_mlp);
+      const modelo = elemento("modelo");
+      const tipo = caso[modelo.value] === caso.real ? "acertou a classe de referência" : (caso.real ? "produziu um falso negativo" : "produziu um falso positivo");
+      elemento("interpretacao").textContent = modelo.selectedOptions[0].text + " " + tipo + " nesta amostra.";
+      ["raio","textura","perimetro","area"].forEach(chave => { elemento(chave).textContent = medida.format(caso[chave]); });
+      elemento("grupo").textContent = `O K-Means atribuiu esta amostra ao grupo ${caso.grupo}. O número identifica um conjunto de observações semelhantes. Os grupos foram aprendidos sem acesso aos diagnósticos.`;
+    }
+    function aplicarFiltro() {
+      const modelo = elemento("modelo").value;
+      const filtro = elemento("filtro").value;
+      const ultimoId = elemento("amostra").value;
+      visiveis = window.casos.filter(caso => {
+        if (filtro === "fn") return caso.real === 1 && caso[modelo] === 0;
+        if (filtro === "fp") return caso.real === 0 && caso[modelo] === 1;
+        if (filtro === "div") return caso.rl !== caso.mlp;
+        return true;
+      });
+      const selecao = elemento("amostra");
+      selecao.replaceChildren(...visiveis.map(caso => new Option("Amostra " + caso.id, caso.id)));
+      if (visiveis.some(caso => String(caso.id) === ultimoId)) selecao.value = ultimoId;
+      atualizarFicha();
+    }
+    if (Array.isArray(window.casos) && window.casos.length) {
+      elemento("semDados").hidden = true;
+      elemento("painel").hidden = false;
+      ["modelo","filtro"].forEach(id => elemento(id).addEventListener("change", aplicarFiltro));
+      elemento("amostra").addEventListener("change", atualizarFicha);
+      for (const [id, passo] of [["anterior",-1],["proximo",1]]) {
+        elemento(id).addEventListener("click", () => { elemento("amostra").selectedIndex += passo; atualizarFicha(); });
+      }
+      aplicarFiltro();
+    }
+  </script>
+</body>
+</html>
