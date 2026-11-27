@@ -26,6 +26,8 @@ Experimente **“O que aconteceu com a amostra 73?”**, depois **“E a 205?”
 
 O modo de consulta responde a essas perguntas em português usando os dados do projeto, inclusive offline. Se o Ollama estiver ativo com um modelo de texto local compatível, perguntas abertas também podem receber explicações geradas a partir desses resultados. A interface identifica a origem de cada resposta. O chat abre apenas neste computador e o histórico da aba é descartado ao recarregar ou iniciar uma nova conversa.
 
+Para listar os índices pelo diagnóstico de referência, pergunte **“Quais amostras são malignas?”**. Essa consulta considera toda a base. **“Quais amostras foram classificadas como malignas?”** consulta as previsões no teste e mostra uma lista por classificador. Você pode especificar o recorte ou o modelo, por exemplo **“Quais amostras do teste a MLP classificou como benignas?”**.
+
 ## Dados e tarefa
 
 A base reúne 569 observações com 30 atributos numéricos. São dez características dos núcleos celulares, cada uma resumida pela média, pelo erro-padrão e pela média dos três maiores valores observados. O rótulo de referência classifica 357 amostras como benignas e 212 como malignas. O sistema recebe esses atributos já extraídos. A cópia redistribuída pelo scikit-learn permite repetir a aquisição sem baixar arquivos de pacientes. [Base e licença CC BY 4.0 na UCI](https://doi.org/10.24432/C5DW2B) · [Carregador do scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_breast_cancer.html)

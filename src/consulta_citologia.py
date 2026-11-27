@@ -16,6 +16,7 @@ CLASSES = ("benigno", "maligno")
 FONTE_CASOS = "Base WDBC do scikit-learn e resultados/classificadores.joblib."
 FONTE_TESTE = "Resultados de teste em resultados/predicoes_teste.csv."
 FONTE_METRICAS = "Resumo do experimento em resultados/metricas.json."
+FONTE_BASE = "Diagnósticos da base pública WDBC, carregada pelo scikit-learn."
 
 
 def normalizar(texto):
@@ -73,6 +74,71 @@ def indices_citados(texto):
     return list(dict.fromkeys(numeros))
 
 
+def filtro_de_classe(q, anterior, modelos_explicitos):
+    """Identifica a classe pedida e separa diagnóstico de referência de previsão."""
+    anterior = anterior if isinstance(anterior, dict) else {}
+    rotulos = list(re.finditer(r"\b(malign|benign)[oa]s?\b", q))
+    continuacao = bool(anterior) and bool(re.fullmatch(
+        r"(?:e\s+)?(?:(?:as?|os?|pela?|pelo|no|na|do|da)\s+)*"
+        r"(?:benign[oa]s?|malign[oa]s?|teste|treino|treinamento|base(?: completa)?|"
+        r"mlp|rede(?: neural)?|(?:regressao )?logistica|quais(?: sao)?|quant[oa]s?)[?!. ]*", q
+    ))
+    if not rotulos and not continuacao:
+        return None
+    pede_lista = re.search(r"\b(quais|quant[oa]s?|list[ae]\w*|mostr[ae]\w*|exib[ae]|indices|ids|relacione)\b", q)
+    if not (pede_lista or continuacao or re.fullmatch(r"(?:amostras|casos) (?:malign|benign)[oa]s[?!. ]*", q)):
+        return None
+    if re.search(r"\b(diferenca|signific\w*|probabilidade|escore|chance|atributos?|medidas?|caracteristicas?|fals[oa]s?|erro[s]?|escap\w*|perd\w*)\b", q):
+        return None
+    if re.search(r"\b(?:amostra|caso|registro|indice|linha)\s*[#:]?\s*\d+\b", q):
+        return None  # Uma consulta individual continua a usar os classificadores diretamente.
+
+    previsao = re.search(r"\b(?:classific\w*|predi\w*|prev[ei]\w*|marc\w*|apont\w*|consider\w*|identific\w*|rotul\w*)\b", q)
+    referencia_explicita = re.search(r"\b(?:referencia|diagnostico|real(?:mente)?|reais|verdadeiramente)\b", q)
+    predizer = bool(previsao or (modelos_explicitos and not referencia_explicita))
+    if referencia_explicita and len(rotulos) == 1 and not modelos_explicitos:
+        if not previsao or previsao[0] in ("classificacao", "rotulo", "rotulos"):
+            predizer = False
+    if continuacao and anterior.get("tipo") == "previsao":
+        predizer = True
+    classes = [int(m[1] == "malign") for m in rotulos]
+    alvo = classes[-1] if classes else anterior.get("alvo")
+    if alvo not in (0, 1):
+        return None
+    referencia = None
+    if len(classes) > 1 and re.fullmatch(r"\s*(?:e|ou|/)\s*", q[rotulos[0].end():rotulos[1].start()]):
+        return {"esclarecer": True}
+    if predizer and len(classes) >= 2 and previsao:
+        # "malignas classificadas como benignas" e "previstas como benignas mas eram malignas".
+        if rotulos[0].start() < previsao.start():
+            referencia = classes[0]
+        else:
+            alvo, referencia = classes[0], classes[-1]
+    elif predizer and anterior.get("tipo") == "referencia" and re.search(r"\b(delas|deles|dessas|desses)\b", q):
+        referencia = anterior.get("alvo")
+    elif continuacao and predizer:
+        referencia = anterior.get("referencia")
+    if re.search(r"\bnao\s+(?:(?:foram|sao|eram|estao|as|os)\s+)*(?:classific|prev|predi|malign|benign)", q):
+        alvo = 1 - alvo
+
+    grupo = re.search(r"\b(?:grupo|cluster)\s*(-?\d+)\b", q)
+    if re.search(r"\b(treino|treinamento)\b", q):
+        recorte = "treino"
+    elif re.search(r"\bteste\b", q):
+        recorte = "teste"
+    elif re.search(r"\b(base|dataset|conjunto (?:completo|inteiro)|todas as 569)\b", q):
+        recorte = "base"
+    elif continuacao or re.search(r"\b(delas|deles|dessas|desses)\b", q):
+        recorte = anterior.get("recorte")
+    else:
+        recorte = None
+    if recorte not in ("base", "treino", "teste"):
+        recorte = "teste" if predizer or grupo else "base"
+    return {"tipo": "previsao" if predizer else "referencia", "alvo": alvo,
+            "referencia": referencia, "recorte": recorte,
+            "grupo": grupo[1] if grupo else (anterior.get("grupo") if continuacao else None)}
+
+
 class Consulta:
     def __init__(self):
         self.base = load_breast_cancer()
@@ -81,6 +147,69 @@ class Consulta:
             self.teste = {int(linha["indice"]): linha for linha in csv.DictReader(arquivo)}
         pacote = joblib.load(RESULTADOS / "classificadores.joblib")
         self.modelos = pacote["modelos"]
+
+    def _listar_classe(self, filtro, modelos, q):
+        recorte = filtro["recorte"]
+        no_teste = set(self.teste)
+        universo = range(len(self.base.target))
+        if recorte == "teste":
+            universo = sorted(no_teste)
+        elif recorte == "treino":
+            universo = [i for i in universo if i not in no_teste]
+        nome_recorte = {"teste": "Teste reservado", "treino": "Treino", "base": "Base completa"}[recorte]
+        grupo = filtro["grupo"]
+        if grupo is not None:
+            if recorte == "treino" or not isinstance(grupo, str) or grupo not in self.metricas["kmeans"]["composicao"]:
+                return "Os grupos publicados são 0 e 1 e abrangem as amostras do teste reservado.", FONTE_TESTE
+            universo = [i for i in sorted(no_teste) if self.teste[i]["cluster"] == grupo]
+            nome_recorte = f"Grupo {grupo} do teste reservado"
+        alvo = filtro["alvo"]
+        quantidade = bool(re.search(r"\bquant[oa]s?\b", q)) and not re.search(r"\b(quais|indices|liste)\b", q)
+        limite = re.search(r"\b(?:primeir[oa]s?|mostr[ae]|liste|exiba)\s+(?:as |os )?(\d+)\b", q)
+
+        def descrever(titulo, selecionados):
+            cabecalho = f"{nome_recorte} · {titulo} ({len(selecionados)} de {len(universo)})."
+            if quantidade or not selecionados:
+                return cabecalho
+            if limite:
+                n = int(limite[1])
+                if n < len(selecionados):
+                    cabecalho += f" Primeiros {n}."
+                selecionados = selecionados[:n]
+            return f"{cabecalho} Índices: {lista(selecionados)}."
+
+        def classe_real(i):
+            return int(self.base.target_names[self.base.target[i]] == "malignant")
+
+        if filtro["tipo"] == "referencia":
+            selecionados = [i for i in universo if classe_real(i) == alvo]
+            fonte = FONTE_BASE + (" " + FONTE_TESTE if recorte != "base" or grupo is not None else "")
+            return descrever(f"Diagnóstico de referência {CLASSES[alvo]}", selecionados), fonte
+
+        ref = filtro["referencia"]
+        comparacao = ""
+        if ref in (0, 1):
+            comparacao = f" com diagnóstico de referência {CLASSES[ref]}"
+        resultados = {}
+        for chave in modelos:
+            if recorte == "teste" or grupo is not None:
+                previstos = [int(self.teste[i][f"pred_{chave}"]) for i in universo]
+            else:
+                previstos = self.modelos[chave].predict(self.base.data[list(universo)])
+            resultados[chave] = [i for i, p in zip(universo, previstos, strict=True)
+                                 if p == alvo and (ref is None or classe_real(i) == ref)]
+        rotulo_previsto = ("benignas", "malignas")[alvo]
+        linhas = [descrever(f"{MODELOS[chave]} classificou como {rotulo_previsto}{comparacao}", ids)
+                  for chave, ids in resultados.items()]
+        if len(resultados) == 2 and re.search(r"\b(ambos|pelos dois|ao menos um|pelo menos um)\b", q):
+            a, b = map(set, resultados.values())
+            uniao = bool(re.search(r"(?:ao|pelo) menos um", q))
+            titulo = "Ao menos um dos dois modelos" if uniao else "Em comum entre os dois modelos"
+            linhas = [descrever(f"{titulo} · classificadas como {rotulo_previsto}{comparacao}", sorted(a | b if uniao else a & b))]
+        if recorte != "teste" and grupo is None:
+            linhas.append("Este recorte inclui amostras usadas para treinar os classificadores.")
+        fonte = FONTE_TESTE if recorte == "teste" or grupo is not None else FONTE_CASOS
+        return "\n".join(linhas), fonte
 
     def _caso(self, indice, modelos, pergunta):
         if not 0 <= indice < len(self.base.data):
@@ -208,6 +337,8 @@ class Consulta:
             preferencia = citados[0] if len(citados) == 1 else "ambos"
         if re.search(r"\b(ambos|as duas|os dois|ambas|todos os modelos)\b", q):
             preferencia = "ambos"
+        elif not citados and re.search(r"\b(os modelos|os classificadores|pelo menos um|ao menos um)\b", q):
+            preferencia = "ambos"
         modelos = list(MODELOS) if preferencia == "ambos" else [preferencia]
         memoria = {"indices": indices, "classificador": preferencia}
 
@@ -246,6 +377,13 @@ class Consulta:
                 f"No teste, os dois classificadores obtiveram F1 de {decimal(valor)} para malignidade.",
                 FONTE_METRICAS, [],
             )
+        filtro = filtro_de_classe(q, anterior.get("lista_classes"), citados)
+        if filtro is not None:
+            if filtro.get("esclarecer"):
+                return resposta("Você quer a lista das malignas, das benignas ou comparar o diagnóstico de referência com a previsão de um modelo?")
+            texto, fonte = self._listar_classe(filtro, modelos, q)
+            memoria["lista_classes"] = filtro
+            return resposta(texto, fonte, [])
         ids = indices_citados(q)
         compara = bool(re.search(r"\b(diverg\w*|discord\w*|difer\w*|iguais|mesm[oa]s?)\b", q))
         grupo = bool(re.search(r"\b(grupos?|clusters?|agrupamento|k[ -]?means|silhueta|silhouette|ari)\b", q))
@@ -307,7 +445,7 @@ class Consulta:
                 f"e o teste reservou {teste['n']} ({teste['classes'][0]} benignas, {teste['classes'][1]} malignas).",
                 FONTE_METRICAS, [],
             )
-        if re.search(r"\b(benign\w*|malign\w*|classe positiva)\b", q) and re.search(r"signific|diferenc|quer dizer|o que|quais|qual", q):
+        if re.search(r"\b(benign\w*|malign\w*|classe positiva)\b", q) and re.search(r"signific|diferenc|quer dizer|o que|qual (?:e )?a classe positiva", q):
             return resposta("Na base WDBC, benigno e maligno são os diagnósticos de referência das massas mamárias. O experimento codifica benigno como 0 e maligno como 1. Ao avaliar sensibilidade e F1, a classe positiva é maligna.", FONTE_CASOS, [])
         if so_modelo:
             nome = MODELOS[modelos[0]]
