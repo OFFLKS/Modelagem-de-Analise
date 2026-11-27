@@ -12,6 +12,7 @@
     .wrap { max-width:1080px; margin:auto; padding:0 30px }
     header .wrap { padding-top:30px; padding-bottom:28px }
     header p { margin:0; color:#d0e8de }
+    header a { display:inline-block; margin-top:10px; color:#fff; text-underline-offset:3px }
     h1 { margin:5px 0 9px; font:normal clamp(31px,4vw,48px)/1.08 Georgia,serif }
     main.wrap { padding-top:24px; padding-bottom:36px }
     .layout { display:grid; grid-template-columns:minmax(275px,.92fr) minmax(0,1.7fr); gap:18px; align-items:start }
@@ -54,6 +55,7 @@
     <p>Wisconsin Diagnostic Breast Cancer · UniSales</p>
     <h1>Explorador de casos de teste</h1>
     <p>Compare as previsões dos modelos com o rótulo de referência de cada amostra.</p>
+    <a id="abrirConversa" href="conversa.html">Conversar sobre os resultados</a>
   </div></header>
   <main class="wrap">
     <div id="semDados" class="card">Os dados da demonstração precisam estar em <code>casos.js</code>, na mesma pasta deste arquivo. Habilite o JavaScript para explorar os casos.</div>
@@ -92,6 +94,7 @@
   <script src="casos.js"></script>
   <script>
     const elemento = id => document.getElementById(id);
+    if (location.pathname === "/explorador") elemento("abrirConversa").href = "/";
     const porcentagem = new Intl.NumberFormat("pt-BR", {style:"percent", maximumFractionDigits:2, minimumFractionDigits:2});
     const medida = new Intl.NumberFormat("pt-BR", {maximumFractionDigits:4});
     let visiveis = [];

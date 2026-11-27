@@ -14,6 +14,18 @@ O [relatório técnico em PDF](relatorio/relatorio-tecnico.pdf) reúne o método
 
 Baixe o repositório e abra [o explorador de casos](demo/index.html) em um navegador. O painel funciona localmente, inclusive sem conexão e sem instalar Python. Selecione um classificador e use o filtro **Falsos negativos** para localizar casos malignos classificados como benignos. Em cada ficha, compare a previsão dos dois classificadores, a estimativa de malignidade, quatro medidas da amostra e o grupo atribuído pelo K-Means. O índice identifica a linha da base usada no experimento.
 
+### Conversar sobre as amostras
+
+Com o ambiente Python preparado, no Windows dê dois cliques em **Conversar.cmd** na pasta do projeto. Uma janela do navegador abre o chat local. Mantenha o terminal aberto enquanto conversa. Também é possível iniciar pelo PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe src/conversar.py
+```
+
+Experimente **“O que aconteceu com a amostra 73?”**, depois **“E a 205?”**. Para comparar os erros, pergunte **“Em quais casos os modelos discordaram?”**. O chat aplica os classificadores salvos às medidas do índice solicitado e consulta as previsões e métricas do experimento. Os índices de 0 a 568 cobrem a base completa. A resposta informa quando uma linha fez parte do treino.
+
+O modo de consulta responde a essas perguntas em português usando os dados do projeto, inclusive offline. Se o Ollama estiver ativo com um modelo de texto local compatível, perguntas abertas também podem receber explicações geradas a partir desses resultados. A interface identifica a origem de cada resposta. O chat abre apenas neste computador e o histórico da aba é descartado ao recarregar ou iniciar uma nova conversa.
+
 ## Dados e tarefa
 
 A base reúne 569 observações com 30 atributos numéricos. São dez características dos núcleos celulares, cada uma resumida pela média, pelo erro-padrão e pela média dos três maiores valores observados. O rótulo de referência classifica 357 amostras como benignas e 212 como malignas. O sistema recebe esses atributos já extraídos. A cópia redistribuída pelo scikit-learn permite repetir a aquisição sem baixar arquivos de pacientes. [Base e licença CC BY 4.0 na UCI](https://doi.org/10.24432/C5DW2B) · [Carregador do scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_breast_cancer.html)
