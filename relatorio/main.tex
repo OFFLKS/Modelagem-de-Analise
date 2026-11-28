@@ -30,6 +30,7 @@
 \newcommand{\Figura}[3]{\begin{center}\vspace{-4pt}\includegraphics[width=#2\linewidth]{figuras/#1}\end{center}\vspace{-6pt}\Nota{#3}}
 \newcommand{\TabNome}[1]{\vspace{3pt}{\small\bfseries\sffamily #1\par}\vspace{3pt}}
 \newcommand{\ReferenciaArtigo}[3]{\hangindent=1.55em\hangafter=1\small [#1]\enspace #2\ \Fonte{#3}{Acessar fonte.}\par\vspace{7pt}\normalsize}
+\newcommand{\Livro}[4]{\hangindent=2em\hangafter=1\small [#1]\enspace #2\ \textit{#3}. #4.\par\vspace{7pt}\normalsize}
 \newcommand{\NovaPagina}{\newpage}
 \begin{document}
 \Titulo{Classificação de massas mamárias a partir de medidas dos núcleos celulares}
@@ -43,7 +44,7 @@
 \Par{This study compared logistic regression, a multilayer perceptron and K-Means using 569 breast cytology samples described by 30 numerical features. Both classifiers identified 39 of 42 malignant samples in the 114-case test set, with an F1 score of 0.9512. Their ROC areas were 0.9960 and 0.9696, respectively. K-Means yielded two clusters with a test silhouette score of 0.3174. Both classifiers missed the same three malignant cases, highlighting the limits of this single-center retrospective experiment.}
 \Sec{1. Introdução}
 \Par{Uma lâmina citológica reúne numerosos núcleos com formas e intensidades distintas. Ao converter essas características em medidas, torna-se possível perguntar quais padrões se repetem entre amostras com o mesmo diagnóstico de referência. Neste projeto, cada observação é uma massa já submetida à punção. A unidade de análise é a amostra como um todo.}
-\Par{O objetivo é comparar a capacidade preditiva de uma fronteira linear e de uma rede neural e investigar se o agrupamento por semelhança recupera parte da estrutura dos diagnósticos. A classe de interesse é a maligna. Por isso, cada caso maligno classificado como benigno é examinado individualmente.}
+\Par{A classificação supervisionada aprende com exemplos rotulados [7, 8]. Comparamos uma fronteira linear e uma rede neural e investigamos se o agrupamento por semelhança acompanha os diagnósticos. Examinamos individualmente cada caso maligno classificado como benigno.}
 \Sec{2. Trabalhos relacionados}
 \Par{Wolberg e colaboradores [2] estudaram 569 pacientes consecutivos e avaliaram seu sistema em 118 pacientes adicionais. Mangasarian, Street e Wolberg [3] aplicaram programação linear para encontrar superfícies de separação com base em atributos celulares. Esses trabalhos estabeleceram a utilidade experimental das medidas digitalizadas. O presente estudo reutiliza a coorte pública em uma partição interna e examina a contribuição da escala dos atributos, o comportamento dos erros e a relação entre distância geométrica e diagnóstico.}
 \NovaPagina
@@ -59,10 +60,10 @@
 \NovaPagina
 \Sec{3. Metodologia (continuação)}
 \Sub{3.4. Modelos e busca de hiperparâmetros}
-\Par{A regressão logística modela a chance de malignidade por uma combinação linear das entradas padronizadas. A regularização controla a magnitude dos coeficientes [4]. Foram avaliados os valores de C iguais a 0,01, 0,1, 1 e 10. A MLP permite interações não lineares e utiliza duas camadas ocultas com ativação ReLU. As larguras candidatas foram 16 e 8 ou 32 e 16 neurônios. O ajuste usou L-BFGS e penalização L2 com alfa de 0,01, 0,1 ou 1. A mesma validação estratificada de cinco partes, embaralhada com semente 42, selecionou a maior média de F1 para malignidade.}
+\Par{Na regressão logística, o logaritmo da razão de chances de malignidade é uma função linear das entradas padronizadas [8]. A regularização controla a magnitude dos coeficientes [4]. Foram avaliados os valores de C iguais a 0,01, 0,1, 1 e 10. Na MLP, a composição de camadas com ativações não lineares permite aprender interações entre atributos [9]. Usamos duas camadas ocultas com ativação ReLU, com 16 e 8 ou 32 e 16 neurônios. O ajuste usou L-BFGS e penalização L2 com alfa de 0,01, 0,1 ou 1. A mesma validação estratificada de cinco partes, embaralhada com semente 42, selecionou a maior média de F1 para malignidade.}
 \Par{O K-Means atribui cada observação ao centroide mais próximo nas 30 dimensões padronizadas. Para cada quantidade de grupos de 2 a 6 foram usadas 20 inicializações e cinco partições embaralhadas, sem estratificação interna. A silhueta dos exemplos de validação, atribuídos aos centros ajustados na respectiva partição de treino, orientou a seleção. Os diagnósticos só entraram na interpretação externa dos grupos.}
 \Sub{3.5. Redução de dimensionalidade}
-\Par{A análise de componentes principais (PCA) procura direções ortogonais de maior variância. No treino, os dois primeiros eixos explicaram 44,59\% e 18,55\% da variância, somando 63,14\%. Foram necessários dez componentes para alcançar 95\%. A análise discriminante linear (LDA) usa os rótulos para favorecer a separação das médias de classe em relação à dispersão interna. Duas classes permitem um único eixo discriminante. A PCA e a LDA foram ajustadas no treino e aplicadas às amostras reservadas.}
+\Par{A análise de componentes principais (PCA) procura direções ortogonais de maior variância [8]. No treino, os dois primeiros eixos explicaram 44,59\% e 18,55\% da variância, somando 63,14\%. Foram necessários dez componentes para alcançar 95\%. A análise discriminante linear (LDA) usa os rótulos para favorecer a separação das médias de classe em relação à dispersão interna [17]. Duas classes permitem um único eixo discriminante. A PCA e a LDA foram ajustadas no treino e aplicadas às amostras reservadas.}
 \Figura{projecoes.png}{0.92}{Figura 2. Projeções das 114 amostras de teste. À esquerda, PC1 e PC2 mostram a dispersão conjunta. À direita, a interseção das distribuições no eixo LD1 identifica uma faixa de sobreposição. Fonte: experimento do autor.}
 \Par{O painel em PCA perde parte da informação dos outros componentes. Já a separação aparente ao longo de LD1 incorpora a supervisão recebida no treino. As duas projeções ajudam a interpretar a geometria do conjunto. Os classificadores principais e o K-Means receberam os 30 atributos padronizados. A contribuição da compressão por PCA foi medida separadamente.}
 \NovaPagina
@@ -130,4 +131,19 @@ AUC ROC & 0,9960 & 0,9696 \\
 \ReferenciaArtigo{4}{HASTIE, T., TIBSHIRANI, R., FRIEDMAN, J. The Elements of Statistical Learning. 2. ed. Nova York: Springer, 2009.}{https://doi.org/10.1007/978-0-387-84858-7}
 \ReferenciaArtigo{5}{ROUSSEEUW, P. J. Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. Journal of Computational and Applied Mathematics, v. 20, p. 53--65, 1987.}{https://doi.org/10.1016/0377-0427(87)90125-7}
 \ReferenciaArtigo{6}{SCIKIT-LEARN DEVELOPERS. load\_breast\_cancer. Documentação do carregador da base. Consulta em 24 nov. 2026.}{https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_breast_cancer.html}
+\NovaPagina
+\Sec{Bibliografia da disciplina}
+\Sub{Bibliografia básica}
+\Livro{7}{RUSSELL, Stuart J.; NORVIG, Peter.}{Artificial Intelligence: A Modern Approach}{Englewood Cliffs, NJ: Prentice Hall, 1995}
+\Livro{8}{BISHOP, Christopher M.}{Pattern Recognition and Machine Learning}{Springer, 2006}
+\Livro{9}{GOODFELLOW, Ian; BENGIO, Yoshua; COURVILLE, Aaron.}{Deep Learning}{MIT Press, 2016}
+\Sub{Bibliografia complementar}
+\Livro{10}{CHOLLET, François.}{Deep Learning with Python}{Manning, 2018}
+\Livro{11}{RAJ, Mohit; DAS, Bhaskar N.}{Learn Python in 7 Days}{Packt Publishing, 2017}
+\Livro{12}{VOTHIHONG, Phuong et al.}{Python: End-to-end Data Analysis}{Packt Publishing, 2017}
+\Livro{13}{GRUS, Joel.}{Data Science do Zero}{Rio de Janeiro: Alta Books, 2016}
+\Livro{14}{NIELD, Thomas.}{Essential Math for Data Science: Take Control of Your Data with Fundamental Linear Algebra, Probability, and Statistics}{O'Reilly Media, 2022}
+\Livro{15}{ROSA, João Luís Garcia.}{Fundamentos da inteligência artificial}{Rio de Janeiro: LTC, 2011}
+\Livro{16}{DEVORE, Jay L.}{Probabilidade e estatística para engenharia e ciências}{Revisão técnica de Marcos Tadeu Andrade Cordeiro. Cengage Learning, 2014}
+\Livro{17}{DUDA, Richard O.; HART, Peter E.; STORK, David G.}{Pattern Classification}{John Wiley \& Sons, 2006}
 \end{document}
